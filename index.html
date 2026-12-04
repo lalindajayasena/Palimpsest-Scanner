@@ -35,7 +35,7 @@ select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-ra
 .sp span{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:11px;background:#000b;color:#fff}
 </style></head><body>
 <h1>Palimpsest Scanner</h1>
-<div id="ver" style="font-size:12px;opacity:.6;margin:-2px 0 6px">Version 18 · 4 Dec 2026</div>
+<div id="ver" style="font-size:12px;opacity:.6;margin:-2px 0 6px">Version 19 · 5 Dec 2026</div>
 <p class="s">Photos in, natural searchable PDF out. Free. No limits.</p>
 <p style="margin:0 0 10px"><button class="g" id="hbtn">❓ Help</button><button class="g" id="upd">🔄 Update app</button><button class="g" id="inst" style="display:none">⬇ Install app</button><a href="reader.html" style="color:var(--ac);font-size:16px">📖 Open the Reader (read or listen to your books)</a> <a href="editor.html" style="color:var(--ac);font-size:16px;margin-left:10px">✏ PDF Editor</a></p>
 <div id="tabs"><button id="tb1">📷 Pages</button><button class="g" id="tb2">⚙ Make PDF</button></div>
@@ -112,7 +112,7 @@ select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-ra
 <div id="strip"></div>
 <div id="ot"><button id="otx">✕ Close</button> <b>Test reading (OCR) on this photo</b>
 <div style="font-size:14px;opacity:.75;margin:6px 0">Run it with different settings and compare. Words the reader is unsure about are marked: <span style="background:#ffd0cc;color:#111">red</span> = doubtful, <span style="background:#ffe8b3;color:#111">orange</span> = maybe wrong.</div>
-<div class="row"><button class="g" data-l="1">Fast</button><button class="g" data-l="2">Better</button><button class="g" data-l="3">Best</button></div>
+<div class="row"><button class="g" data-l="1">Fast</button><button class="g" data-l="2">Better</button><button class="g" data-l="3">Best</button><button class="g" id="otc">🧪 Check the text reader</button></div>
 <div id="otr"></div></div>
 <div id="pv"><button id="pvx">✕ Close</button> <b>How this page will look</b><div id="pvb"></div></div>
 <div id="hp"><button id="hpx">✕ Close help</button>
@@ -761,10 +761,36 @@ function collectFlags(data,pos,flags){
 function ocrPrepInPlace(c){shade(c,true);filt(c,'clean')}
 function ocrPrep(src){const tw=Math.min(2000,src.width),c=document.createElement('canvas');c.width=tw;c.height=Math.round(src.height*tw/src.width);
  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);ocrPrepInPlace(c);return c}
-async function makeWorker(lang,level,notes){
- if(level>=3){try{const w=await Tesseract.createWorker(lang,1,{langPath:'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_best@4.1.0',gzip:false});await w.setParameters({preserve_interword_spaces:'1'});return w}
-  catch(e){if(notes)notes.push('The most accurate language data could not be loaded, so the normal data was used.')}}
- const w=await Tesseract.createWorker(lang);if(level>=2)await w.setParameters({preserve_interword_spaces:'1'});return w}
+function errText(e){
+ if(e===undefined||e===null)return 'the reader gave no details';
+ if(typeof e==='string')return e;
+ if(e.message)return e.message;
+ try{return 'details: '+JSON.stringify(e,Object.getOwnPropertyNames(e)).slice(0,300)}catch(x){return String(e)}}
+let lastTessErr=null;
+async function makeWorker(lang,level,notes,onLog){
+ const base={logger:m=>{if(onLog)onLog(m)},errorHandler:e=>{lastTessErr=e}},tries=[];
+ if(level>=3)tries.push({best:true,o:Object.assign({},base,{langPath:'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_best@4.1.0',gzip:false})});
+ tries.push({o:base});
+ tries.push({o:Object.assign({},base,{langPath:'https://tessdata.projectnaptha.com/4.0.0'})});
+ let last=null;lastTessErr=null;
+ for(const t of tries){
+  try{const w=await Tesseract.createWorker(lang,1,t.o);
+   if(level>=2){try{await w.setParameters({preserve_interword_spaces:'1'})}catch(e){}}
+   if(level>=3&&!t.best&&notes)notes.push('The most accurate language data could not be loaded, so the normal data was used.');
+   return w}
+  catch(e){last=e}}
+ throw new Error(errText(last)+(lastTessErr?' ['+errText(lastTessErr)+']':''))}
+async function ocrCheck(){
+ const sec=document.createElement('div');sec.className='card';sec.style.display='block';$('otr').prepend(sec);
+ let w=null;
+ try{sec.textContent='Check: loading the text reader…';
+  w=await makeWorker('eng',2,[],m=>{sec.textContent='Check: '+m.status+' '+Math.round((m.progress||0)*100)+'%'});
+  const c=document.createElement('canvas');c.width=900;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,160);x.fillStyle='#000';x.font='64px serif';x.fillText('Tyrannosaurus rex 66',30,100);
+  sec.textContent='Check: reading a test picture…';
+  const{data}=await w.recognize(c);
+  sec.innerHTML='<b>The text reader works.</b> It read: “'+esc(data.text.trim())+'”'}
+ catch(e){sec.textContent='Check failed: '+errText(e)}
+ try{if(w)await w.terminate()}catch(e){}}
 /* ---- test reading on one photo ---- */
 async function ocrTest(level){
  const p=pages[cur];if(!p)return;readO();
@@ -772,7 +798,7 @@ async function ocrTest(level){
  sec.className='card';sec.style.display='block';sec.textContent=nm+': loading the text reader…';box.prepend(sec);
  let w=null;
  try{
-  w=await makeWorker(lang,level,[]);sec.textContent=nm+': reading the page…';
+  w=await makeWorker(lang,level,[],m=>{sec.textContent=nm+': '+m.status+' '+Math.round((m.progress||0)*100)+'%'});sec.textContent=nm+': reading the page…';
   const o=await render(p,p.split?1:0,m);let oc=o;
   if(level>=2)oc=ocrPrep(o);else if(o.width>2200){oc=document.createElement('canvas');oc.width=2200;oc.height=Math.round(o.height*2200/o.width);oc.getContext('2d').drawImage(o,0,0,oc.width,oc.height)}
   const t1=Date.now(),{data}=await w.recognize(oc);if(oc!==o)oc.width=0;o.width=0;
@@ -780,9 +806,9 @@ async function ocrTest(level){
   const spans=(data.lines||[]).map(l=>(l.words||[]).map(x=>{const c=x.confidence;return '<span style="'+(c<60?'background:#ffd0cc;color:#111':c<80?'background:#ffe8b3;color:#111':'')+'">'+esc(x.text)+'</span>'}).join(' ')).join('<br>')||esc(data.text);
   const low=(data.words||[]).filter(x=>x.confidence<60&&/[A-Za-z]{3}/.test(x.text)).length;
   sec.innerHTML='<div style="width:100%"><b>'+nm+'</b> · '+((Date.now()-t1)/1000).toFixed(1)+' s · '+(data.words||[]).length+' words · '+low+' doubtful'+(fx.length?' · fixed: '+fx.map(f=>esc(f.from)+' → '+esc(f.to)).join(', '):'')+'<div style="margin-top:8px;line-height:1.7;font-size:15px">'+spans+'</div></div>'
- }catch(e){sec.textContent=nm+': problem — '+e.message}
+ }catch(e){sec.textContent=nm+': problem — '+errText(e)}
  try{if(w)await w.terminate()}catch(e){}}
-$('ot').onclick=e=>{const l=e.target.dataset.l;if(l)ocrTest(+l)};
+$('ot').onclick=e=>{const l=e.target.dataset.l;if(l)ocrTest(+l);if(e.target.id=='otc')ocrCheck()};
 $('otx').onclick=()=>{$('ot').style.display='none'};
 let vtm=null;
 if($('vocx')){try{$('vocx').value=localStorage.vocx||''}catch(e){}$('vocx').oninput=()=>{clearTimeout(vtm);vtm=setTimeout(()=>{try{localStorage.vocx=$('vocx').value}catch(e){}},400)}}
@@ -879,7 +905,7 @@ $('go').onclick=async()=>{
    msg+=r.out.length?' Page check found '+r.out.length+' thing(s), see below.':' Page numbers look complete.'}
   if(!(ocr&&nums.length)&&notes.length){$('rep').textContent=notes.join('\n\n');$('rep').style.display='block'}
   $('st').textContent=msg;
- }catch(e){$('st').textContent='Problem: '+e.message}
+ }catch(e){$('st').textContent='Problem: '+errText(e)}
  try{if(worker)await worker.terminate()}catch(e){}
  try{if(wl)wl.release()}catch(e){}
  $('go').style.display='block';$('stop').style.display='none';
