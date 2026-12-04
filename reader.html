@@ -55,7 +55,12 @@ select,input[type=text],input[type=number]{font-size:16px;padding:9px;border-rad
 <div style="margin:10px 0"><input id="pn" type="number" placeholder="Page" style="width:90px"> <button id="go">Go to page</button></div>
 <div style="margin:10px 0"><input id="fq" type="text" placeholder="Find a word" style="width:55%"> <button id="fd">Find next</button></div>
 <button class="g" id="hb2">❓ Help</button>
+<h3>Save the text</h3>
+<div class="row"><button class="g" id="xt">⬇ Save as a text file</button><button class="g" id="xc">📋 Copy all the text</button></div>
 <h3>Chapters</h3><div id="chs"></div>
+<h3>Possible mistakes (<span id="fn">0</span>)</h3>
+<div style="font-size:13px;opacity:.7;margin-bottom:6px">Words the reader was not sure about. Tap one to correct it.</div>
+<div id="fl"></div>
 </div>
 </div>
 <div id="hp"><button id="hpx">✕ Close help</button>
@@ -63,6 +68,7 @@ select,input[type=text],input[type=number]{font-size:16px;padding:9px;border-rad
 <ul>
 <li><b>Get a book in:</b> scan with OCR on in the Scanner, and it appears here. Or tap <b>Import .txt files</b> and choose the .txt files from an earlier run (all parts together).</li>
 <li><b>Read:</b> tap <b>Read</b>. <b>A−</b> and <b>A+</b> change the text size. <b>🌓</b> changes the colour: paper, sepia, dark.</li>
+<li><b>☰</b> also has <b>Save as a text file</b> and <b>Copy all the text</b> (useful for studying the book with an AI), and <b>Possible mistakes</b>: words the reader was unsure about. Tap one to correct it. Corrections are kept.</li>
 <li><b>☰</b> opens chapters, go to page, and find a word.</li>
 <li><b>▶ Listen</b> reads aloud from the paragraph you tapped. Tap another paragraph to jump there. Set the speed and a sleep timer next to the button.</li>
 <li><b>Voices:</b> the line at the bottom shows if English, Sinhala or Tamil voices are installed (✓ or ✗). Install missing voices in the phone's text-to-speech settings.</li>
@@ -100,6 +106,27 @@ $('imp').onchange=async e=>{
  for(const p of pages){const l=p.text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3).find(x=>KW.test(x)&&x.length<80);if(l)chapters.push({title:l,pos:p.pos})}
  const name=fs[0].name.replace(/\.txt$/i,'').replace(/_part\d+$/i,'');
  await tx('readwrite',s=>s.put({name,date:Date.now(),pages,chapters}));lib()};
+/* checking and saving the text */
+const escRe=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function renderFlags(){const F=book.flags||[];$('fn').textContent=F.length;
+ $('fl').innerHTML=F.length?F.slice(0,400).map((f,i)=>`<div class="it" data-f="${i}"><b>${esc(f.w)}</b><br><small style="opacity:.75">page ${f.pos} · …${esc(f.b.join(' '))} <u>${esc(f.w)}</u> ${esc(f.a.join(' '))}…</small></div>`).join(''):'<p style="opacity:.7">None found.</p>'}
+$('fl').onclick=async e=>{const el=e.target.closest('[data-f]');if(!el)return;const i=+el.dataset.f,f=book.flags[i];if(!f)return;
+ const pg=document.getElementById('pg'+f.pos);if(pg){$('dr').style.display='none';pg.scrollIntoView({block:'start'})}
+ const nw=prompt('Page '+f.pos+':\n"'+f.b.join(' ')+' ['+f.w+'] '+f.a.join(' ')+'"\n\nType the correct word. Leave it as it is if it is right.',f.w);
+ if(nw===null)return;
+ if(nw!==f.w){const page=book.pages.find(p=>p.pos==f.pos);
+  if(page){const re=new RegExp(f.b.map(escRe).concat([escRe(f.w)]).join('\\s+')),m=re.exec(page.text);
+   if(m){const st=m.index+m[0].length-f.w.length;page.text=page.text.slice(0,st)+nw+page.text.slice(st+f.w.length)}
+   else page.text=page.text.replace(f.w,nw)}}
+ book.flags.splice(i,1);
+ try{await tx('readwrite',s=>s.put(book))}catch(er){}
+ const y=window.scrollY;open(book);window.scrollTo(0,y)};
+function bookText(){let out=book.name+'\n';const ch=new Map();
+ (book.chapters||[]).forEach(c=>{if(!ch.has(c.pos))ch.set(c.pos,[]);ch.get(c.pos).push(c.title)});
+ for(const pg of book.pages){const t=clean(pg.text);if(!t.length)continue;(ch.get(pg.pos)||[]).forEach(x=>{out+='\n## '+x+'\n'});out+='\n[page '+pg.pos+']\n'+t.join('\n\n')+'\n'}
+ return out}
+$('xt').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bookText()],{type:'text/plain'}));a.download=book.name+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)};
+$('xc').onclick=async()=>{try{await navigator.clipboard.writeText(bookText());alert('All the text was copied.')}catch(e){alert('Could not copy: '+e.message)}};
 /* reader */
 function clean(t){
  t=t.replace(/([A-Za-z])-\n([a-z])/g,'$1$2');
@@ -113,7 +140,7 @@ function open(b){
   for(const t of clean(pg.text)){h+=`<p data-i="${paras.length}">${esc(t)}</p>`;paras.push(t)}}
  $('book').innerHTML=h;
  $('chs').innerHTML=(b.chapters||[]).length?b.chapters.map(c=>`<div class="it" data-pos="${c.pos}">${esc(c.title)} <small style="opacity:.6">p.${c.pos}</small></div>`).join(''):'<p>No chapters found for this book.</p>';
- $('lib').style.display='none';$('rd').style.display='block';
+ renderFlags();$('lib').style.display='none';$('rd').style.display='block';
  apply();const at=P['p_'+b.name]||0;
  const el=$('book').querySelector(`p[data-i="${at}"]`);if(el)el.scrollIntoView({block:'start'});
  voiceInfo()}

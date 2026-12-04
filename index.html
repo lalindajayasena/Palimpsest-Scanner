@@ -21,7 +21,7 @@ button.g{background:transparent;color:var(--fg);border:1px solid var(--bd);paddi
 select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);width:100%;margin:4px 0}
 .ck{display:block;margin:8px 0;font-size:16px}
 #st,#cst{margin:8px 0;font-weight:600}#rep{white-space:pre-wrap;font-size:14px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;display:none}
-#ed,#pv,#hp,#cp{display:none;position:fixed;inset:0;background:var(--bg);z-index:9;padding:12px;overflow:auto}
+#ed,#pv,#hp,#cp,#ot{display:none;position:fixed;inset:0;background:var(--bg);z-index:9;padding:12px;overflow:auto}
 #hp details{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin:8px 0}#hp summary{font-weight:700;font-size:17px;padding:4px 0}#hp li,#hp p{line-height:1.5;margin:6px 0}
 #tabs{display:flex;gap:6px;margin:6px 0}#tabs button{flex:1}
 #tab1{padding-bottom:120px}
@@ -35,7 +35,7 @@ select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-ra
 .sp span{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:11px;background:#000b;color:#fff}
 </style></head><body>
 <h1>Palimpsest Scanner</h1>
-<div id="ver" style="font-size:12px;opacity:.6;margin:-2px 0 6px">Version 17 · 21 Nov 2026</div>
+<div id="ver" style="font-size:12px;opacity:.6;margin:-2px 0 6px">Version 18 · 4 Dec 2026</div>
 <p class="s">Photos in, natural searchable PDF out. Free. No limits.</p>
 <p style="margin:0 0 10px"><button class="g" id="hbtn">❓ Help</button><button class="g" id="upd">🔄 Update app</button><button class="g" id="inst" style="display:none">⬇ Install app</button><a href="reader.html" style="color:var(--ac);font-size:16px">📖 Open the Reader (read or listen to your books)</a> <a href="editor.html" style="color:var(--ac);font-size:16px;margin-left:10px">✏ PDF Editor</a></p>
 <div id="tabs"><button id="tb1">📷 Pages</button><button class="g" id="tb2">⚙ Make PDF</button></div>
@@ -81,6 +81,10 @@ select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-ra
 <option value="sin+tam+eng">Sinhala + Tamil + English</option>
 </select>
 <label class="ck"><input type="checkbox" id="bm" checked> Make chapter bookmarks (needs OCR)</label>
+<label style="font-size:14px">Reading accuracy</label>
+<select id="oq"><option value="1">Fast (as before)</option><option value="2" selected>Better: reads a cleaned copy of each page (recommended)</option><option value="3">Best: also uses the most accurate language data (slower)</option></select>
+<label class="ck"><input type="checkbox" id="vocon" checked> Fix scientific words automatically (dinosaur, anatomy and geology terms)</label>
+<details style="margin:6px 0"><summary>My own list of words</summary><div style="font-size:13px;opacity:.7;margin:4px 0">Add extra names to protect, one per line or separated by commas. Fixes are listed in the report so you can check them.</div><textarea id="vocx" rows="4" style="width:100%;font-size:16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px"></textarea></details>
 <label class="ck"><input type="checkbox" id="txt"> Also save the text as a separate .txt file (not needed for searching)</label>
 <label style="font-size:14px">Pages in each part (smaller = safer for your phone)</label>
 <input id="chunk" type="number" value="40" min="1">
@@ -106,6 +110,10 @@ select,input[type=text],input[type=number]{font-size:16px;padding:10px;border-ra
 
 </div>
 <div id="strip"></div>
+<div id="ot"><button id="otx">✕ Close</button> <b>Test reading (OCR) on this photo</b>
+<div style="font-size:14px;opacity:.75;margin:6px 0">Run it with different settings and compare. Words the reader is unsure about are marked: <span style="background:#ffd0cc;color:#111">red</span> = doubtful, <span style="background:#ffe8b3;color:#111">orange</span> = maybe wrong.</div>
+<div class="row"><button class="g" data-l="1">Fast</button><button class="g" data-l="2">Better</button><button class="g" data-l="3">Best</button></div>
+<div id="otr"></div></div>
 <div id="pv"><button id="pvx">✕ Close</button> <b>How this page will look</b><div id="pvb"></div></div>
 <div id="hp"><button id="hpx">✕ Close help</button>
 <h2 style="margin-top:10px">Help</h2>
@@ -220,7 +228,7 @@ function soft(){saveMeta();tool();showPrev()}
 function tool(){const p=pages[cur],L=$('list');
  if(!p){L.innerHTML='';return}
  L.innerHTML=`<div class="row" style="justify-content:space-between"><button class="g" data-a="L">◀ Earlier</button><b>Photo ${cur+1} of ${pages.length}</b><button class="g" data-a="R">Later ▶</button></div>
- <div class="row"><button class="g" data-a="r">⟳ Turn</button><button class="g" data-a="v">👁 Finished look</button><button class="g" data-a="e">🖌 Paint${p.strokes.length?' ✓':''}</button><button class="g" data-a="x">✕ Remove</button></div>
+ <div class="row"><button class="g" data-a="r">⟳ Turn</button><button class="g" data-a="v">👁 Finished look</button><button class="g" data-a="T">🔎 Test reading</button><button class="g" data-a="e">🖌 Paint${p.strokes.length?' ✓':''}</button><button class="g" data-a="x">✕ Remove</button></div>
  <label style="font-size:15px;display:block;margin:6px 0"><input type="checkbox" data-a="s" ${p.split?'checked':''}> This photo shows 2 pages (split it)</label>
  <button class="g" data-a="AS" style="margin:0 0 6px">⇉ Use this setting for all photos</button>
  <label style="font-size:15px;display:block;margin:6px 0"><input type="checkbox" data-a="n" ${p.nocrop?'checked':''}> Skip auto-crop for this photo</label>
@@ -239,6 +247,7 @@ $('list').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const i=cur,p=page
  if(a=='AZ'){pages.forEach(q=>q.noshadow=p.noshadow);draw();return}
  if(a=='e'){openEd(p);return}
  if(a=='v'){preview(p);return}
+ if(a=='T'){$('otr').innerHTML='';$('ot').style.display='block';return}
  if(a=='x'){pages.splice(i,1);pdo('photos','readwrite',st=>st.delete(p.id)).catch(()=>{})}
  if(a=='L'&&i>0){[pages[i-1],pages[i]]=[pages[i],pages[i-1]];cur=i-1}
  if(a=='R'&&i<pages.length-1){[pages[i+1],pages[i]]=[pages[i],pages[i+1]];cur=i+1}
@@ -716,13 +725,76 @@ function saveBook(b){return new Promise((ok,no)=>{const r=indexedDB.open('palimp
  r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'name'});
  r.onsuccess=()=>{const q=r.result.transaction('books','readwrite').objectStore('books').put(b);q.onsuccess=()=>ok();q.onerror=()=>no(q.error)};r.onerror=()=>no(r.error)})}
 /* ---- main ---- */
+
+/* ---- better reading (OCR): clean copy of the page, best language data, science words ---- */
+const SCI=('Tyrannosaurus Triceratops Velociraptor Allosaurus Stegosaurus Brachiosaurus Diplodocus Apatosaurus Brontosaurus Iguanodon Hadrosaurus Parasaurolophus Ankylosaurus Compsognathus Archaeopteryx Deinonychus Coelophysis Herrerasaurus Eoraptor Plateosaurus Massospondylus Megalosaurus Spinosaurus Carnotaurus Giganotosaurus Baryonyx Albertosaurus Gorgosaurus Daspletosaurus Utahraptor Oviraptor Protoceratops Psittacosaurus Pachycephalosaurus Stegoceras Maiasaura Edmontosaurus Corythosaurus Lambeosaurus Hypsilophodon Camarasaurus Barosaurus Seismosaurus Argentinosaurus Titanosaurus Saltasaurus Mamenchisaurus Shunosaurus Cetiosaurus Scelidosaurus Ceratosaurus Dilophosaurus Syntarsus Segisaurus Procompsognathus Staurikosaurus Saurornithoides Troodon Struthiomimus Ornithomimus Gallimimus Therizinosaurus Segnosaurus Microraptor Sinosauropteryx Caudipteryx Confuciusornis Protarchaeopteryx Mononykus Alvarezsaurus Majungasaurus Abelisaurus Torvosaurus Acrocanthosaurus Tenontosaurus Dryosaurus Camptosaurus Ouranosaurus Muttaburrasaurus Polacanthus Hylaeosaurus Nodosaurus Edmontonia Euoplocephalus Sauropelta Kentrosaurus Huayangosaurus Tuojiangosaurus Lesothosaurus Heterodontosaurus Fabrosaurus Pisanosaurus Anchisaurus Riojasaurus Melanorosaurus Vulcanodon Barapasaurus Omeisaurus Dicraeosaurus Amargasaurus Nigersaurus Rebbachisaurus Chasmosaurus Styracosaurus Centrosaurus Pentaceratops Torosaurus Monoclonius Leptoceratops Montanoceratops Bagaceratops Anchiceratops Arrhinoceratops Einiosaurus Pachyrhinosaurus Kosmoceratops Utahceratops Tarbosaurus Alioramus Appalachiosaurus Dryptosaurus Eotyrannus Guanlong Yutyrannus Carcharodontosaurus Mapusaurus Neovenator Sinraptor Yangchuanosaurus Monolophosaurus Cryolophosaurus Dromaeosaurus Saurornitholestes Bambiraptor Sinornithosaurus Unenlagia Rahonavis Citipati Avimimus Elmisaurus Chirostenotes Sinornithoides Byronosaurus Deinocheirus Pelecanimimus Beipiaosaurus Nanshiungosaurus Erlikosaurus Alxasaurus Shuvuuia Hesperosaurus Dacentrurus Wuerhosaurus Scutellosaurus Emausaurus Gasparinisaura Thescelosaurus Orodromeus Zephyrosaurus Parksosaurus Kritosaurus Gryposaurus Brachylophosaurus Saurolophus Prosaurolophus Hypacrosaurus Tsintaosaurus Charonosaurus Shantungosaurus Anatotitan Bactrosaurus Telmatosaurus '+
+'Dinosauria Saurischia Ornithischia Theropoda Sauropodomorpha Sauropoda Prosauropoda Ceratopsia Ceratopsidae Ornithopoda Thyreophora Stegosauria Ankylosauria Ankylosauridae Nodosauridae Pachycephalosauria Marginocephalia Cerapoda Genasauria Hadrosauridae Hadrosauroidea Iguanodontia Lambeosaurinae Hadrosaurinae Tyrannosauridae Tyrannosauroidea Dromaeosauridae Troodontidae Oviraptorosauria Therizinosauria Ornithomimosauria Coelurosauria Carnosauria Ceratosauria Abelisauridae Spinosauridae Allosauroidea Carcharodontosauridae Tetanurae Maniraptora Maniraptoriformes Paraves Avialae Archosauria Archosauromorpha Pseudosuchia Crurotarsi Ornithodira Dinosauromorpha Pterosauria Pterodactyloidea Rhamphorhynchoidea Ichthyosauria Plesiosauria Pliosauroidea Mosasauridae Squamata Crocodylia Crocodyliformes Synapsida Therapsida Cynodontia Dicynodontia Mammalia Lepidosauria Diapsida Reptilia Amniota Sauropsida Titanosauria Macronaria Diplodocoidea Neosauropoda Eusauropoda Titanosauriformes Brachiosauridae Diplodocidae Camarasauridae '+
+'Triassic Jurassic Cretaceous Paleozoic Mesozoic Cenozoic Permian Carboniferous Devonian Silurian Ordovician Cambrian Paleogene Neogene Quaternary Pleistocene Holocene Paleocene Eocene Oligocene Miocene Pliocene Precambrian Proterozoic Archean Phanerozoic Maastrichtian Campanian Santonian Coniacian Turonian Cenomanian Albian Aptian Barremian Hauterivian Valanginian Berriasian Tithonian Kimmeridgian Oxfordian Callovian Bathonian Bajocian Aalenian Toarcian Pliensbachian Sinemurian Hettangian Rhaetian Norian Carnian Ladinian Anisian Olenekian Induan Lopingian Guadalupian Cisuralian Pennsylvanian Mississippian '+
+'Morrison Chinle Kayenta Navajo Wealden Solnhofen Yixian Jehol Djadochta Nemegt Cloverly Kirtland Fruitland Laramidia Gondwana Laurasia Pangaea Pangea Tendaguru Ischigualasto Lufeng Zigong Liaoning Mongolia Patagonia Stormberg Purbeck Tethys Panthalassa Appalachia '+
+'ilium ischium vertebra vertebrae centrum zygapophysis zygapophyses acetabulum antorbital fenestra fenestrae premaxilla premaxillae maxilla maxillae dentary surangular quadrate squamosal parietal lacrimal postorbital prefrontal supratemporal infratemporal laterotemporal foramen occipital condyle basisphenoid sclerotic palatine pterygoid ectopterygoid mandible gastralia chevron chevrons osteoderm osteoderms metatarsal metatarsals metacarpal metacarpals phalanx phalanges astragalus calcaneum hypocleidium pneumatic pneumaticity pleurocoel pleurocoels opisthocoelous procoelous amphicoelous hyposphene hypantrum diapophysis parapophysis prezygapophysis postzygapophysis epipophysis neurocentral symphysis parasagittal endocast coracoid scapulocoracoid furcula clavicle clavicles sternal sternum '+
+'endothermy ectothermy endothermic ectothermic homeothermy ornithopod ornithopods bipedal quadrupedal gastroliths coprolites ichnology ichnofossil ichnofossils taphonomy biostratigraphy cladistics cladistic cladogram cladograms synapomorphy synapomorphies plesiomorphy apomorphy symplesiomorphy homoplasy monophyletic paraphyletic polyphyletic taxonomy taxonomic morphology morphological ontogeny ontogenetic phylogeny phylogenetic paleoecology paleobiology paleontology paleontologist paleontologists paleobotany biogeography extinction extinctions stratigraphy stratigraphic lithology sedimentary fossiliferous paleoenvironment holotype paratype syntype lectotype neotype nomenclature synonymy herbivorous carnivorous insectivorous piscivorous omnivorous theropods sauropods ceratopsians hadrosaurs ankylosaurs stegosaurs pterosaurs ichthyosaurs plesiosaurs mosasaurs dinosaurs dromaeosaurs tyrannosaurs '+
+'Mantell Buckland Ostrom Bakker Sereno Colbert Osborn Gauthier Padian Chiappe Norell Weishampel Galton Bonaparte Novas Upchurch Brusatte Seeley Huene Hitchcock Leidy Sternberg Horner Currie Barnum Granger Spencer').split(/\s+/).filter(Boolean);
+const VOC=new Map();
+function loadVoc(){VOC.clear();const ex=($('vocx')&&$('vocx').value||'').split(/[\s,;]+/).filter(w=>w.length>=4&&/^[A-Za-z]+$/.test(w));for(const w of SCI.concat(ex))VOC.set(w.toLowerCase(),w)}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=[];for(let j=0;j<=b.length;j++)prev[j]=j;
+ for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));cur[j]=v;if(v<mn)mn=v}if(mn>max)return max+1;prev=cur}return prev[b.length]}
+function fixWord(t,conf){
+ if(!VOC.size||conf>=85)return null;
+ const m=/^([^A-Za-z]*)([A-Za-z]{7,})([^A-Za-z]*)$/.exec(t);if(!m)return null;
+ const core=m[2],low=core.toLowerCase();
+ if(VOC.has(low))return null;
+ if(low.endsWith('s')&&VOC.has(low.slice(0,-1)))return null;
+ if(low.endsWith('es')&&VOC.has(low.slice(0,-2)))return null;
+ const maxd=core.length>=11?2:1,C=[];let bd=9;
+ for(const[l,c]of VOC){if(l.length<7||Math.abs(l.length-low.length)>maxd)continue;const d=lev(low,l,maxd);if(d>maxd)continue;if(d<bd){bd=d;C.length=0}if(d===bd)C.push(c)}
+ let pick=C;if(pick.length>1){const up=core[0]===core[0].toUpperCase();pick=C.filter(c=>(c[0]===c[0].toUpperCase())===up)}
+ if(pick.length!==1)return null;
+ return m[1]+(core===core.toUpperCase()?pick[0].toUpperCase():pick[0])+m[3]}
+function applyVoc(data,pos,log){
+ for(const wd of(data.words||[])){const r=fixWord(wd.text,wd.confidence);
+  if(r&&r!==wd.text){log.push({pos,from:wd.text,to:r});if(data.text)data.text=data.text.split(wd.text).join(r);wd.text=r;wd.fixed=true}}}
+function collectFlags(data,pos,flags){
+ const W=data.words||[];
+ for(let i=0;i<W.length&&flags.length<1500;i++){const wd=W[i];
+  if(wd.fixed||wd.confidence>=60||!/[A-Za-z]{3}/.test(wd.text))continue;
+  flags.push({pos,w:wd.text,c:Math.round(wd.confidence),b:W.slice(Math.max(0,i-3),i).map(x=>x.text),a:W.slice(i+1,i+4).map(x=>x.text)})}}
+function ocrPrepInPlace(c){shade(c,true);filt(c,'clean')}
+function ocrPrep(src){const tw=Math.min(2000,src.width),c=document.createElement('canvas');c.width=tw;c.height=Math.round(src.height*tw/src.width);
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);ocrPrepInPlace(c);return c}
+async function makeWorker(lang,level,notes){
+ if(level>=3){try{const w=await Tesseract.createWorker(lang,1,{langPath:'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_best@4.1.0',gzip:false});await w.setParameters({preserve_interword_spaces:'1'});return w}
+  catch(e){if(notes)notes.push('The most accurate language data could not be loaded, so the normal data was used.')}}
+ const w=await Tesseract.createWorker(lang);if(level>=2)await w.setParameters({preserve_interword_spaces:'1'});return w}
+/* ---- test reading on one photo ---- */
+async function ocrTest(level){
+ const p=pages[cur];if(!p)return;readO();
+ const box=$('otr'),lang=$('lang').value,m=$('mode').value,nm={1:'Fast',2:'Better',3:'Best'}[level],sec=document.createElement('div');
+ sec.className='card';sec.style.display='block';sec.textContent=nm+': loading the text reader…';box.prepend(sec);
+ let w=null;
+ try{
+  w=await makeWorker(lang,level,[]);sec.textContent=nm+': reading the page…';
+  const o=await render(p,p.split?1:0,m);let oc=o;
+  if(level>=2)oc=ocrPrep(o);else if(o.width>2200){oc=document.createElement('canvas');oc.width=2200;oc.height=Math.round(o.height*2200/o.width);oc.getContext('2d').drawImage(o,0,0,oc.width,oc.height)}
+  const t1=Date.now(),{data}=await w.recognize(oc);if(oc!==o)oc.width=0;o.width=0;
+  loadVoc();const fx=[];if($('vocon').checked)applyVoc(data,0,fx);
+  const spans=(data.lines||[]).map(l=>(l.words||[]).map(x=>{const c=x.confidence;return '<span style="'+(c<60?'background:#ffd0cc;color:#111':c<80?'background:#ffe8b3;color:#111':'')+'">'+esc(x.text)+'</span>'}).join(' ')).join('<br>')||esc(data.text);
+  const low=(data.words||[]).filter(x=>x.confidence<60&&/[A-Za-z]{3}/.test(x.text)).length;
+  sec.innerHTML='<div style="width:100%"><b>'+nm+'</b> · '+((Date.now()-t1)/1000).toFixed(1)+' s · '+(data.words||[]).length+' words · '+low+' doubtful'+(fx.length?' · fixed: '+fx.map(f=>esc(f.from)+' → '+esc(f.to)).join(', '):'')+'<div style="margin-top:8px;line-height:1.7;font-size:15px">'+spans+'</div></div>'
+ }catch(e){sec.textContent=nm+': problem — '+e.message}
+ try{if(w)await w.terminate()}catch(e){}}
+$('ot').onclick=e=>{const l=e.target.dataset.l;if(l)ocrTest(+l)};
+$('otx').onclick=()=>{$('ot').style.display='none'};
+let vtm=null;
+if($('vocx')){try{$('vocx').value=localStorage.vocx||''}catch(e){}$('vocx').oninput=()=>{clearTimeout(vtm);vtm=setTimeout(()=>{try{localStorage.vocx=$('vocx').value}catch(e){}},400)}}
+
 $('stop').onclick=()=>{stop=true;$('st').textContent='Stopping after this page…'};
 $('go').onclick=async()=>{
  if(!pages.length){$('st').textContent='Add photos first.';return}
  readO();$('rep').style.display='none';
  const m=$('mode').value,ocr=$('ocr').checked,bm=ocr&&$('bm').checked,tx=$('txt').checked,lang=$('lang').value;
  const size=Math.max(1,+$('chunk').value||40),base_=$('name').value||'scan',out=$('out').value;
- const{jsPDF}=window.jspdf,jobs=[],parts=[],nums=[],heads=[],tocPages=[],notes=[],act=[],texts=[],skipped=new Set();
+ const{jsPDF}=window.jspdf,jobs=[],parts=[],nums=[],heads=[],tocPages=[],notes=[],act=[],texts=[],skipped=new Set(),fixLog=[],flags=[],lvl=+$('oq').value||2,vocOn=$('vocon').checked;
+ if(vocOn)loadVoc();
  pages.forEach(p=>(p.split?[1,2]:[0]).forEach(pt=>jobs.push([p,pt])));
  const raw=m=='raw';let wantParts=out!='giant',wantGiant=out!='parts',bmOn=bm;
  if(raw){if(wantGiant||bm)notes.push('Original photo mode makes very large files, so every part is saved on its own. One giant PDF and chapter bookmarks are not made in this mode.');wantParts=true;wantGiant=false;bmOn=false}
@@ -734,7 +806,7 @@ $('go').onclick=async()=>{
   if(ocr){
    $('st').textContent='Loading the text reader and languages (first time needs internet, can take a few minutes)…';
    for(const k of['sin','tam'])if(lang.includes(k)){if(await loadFont(FONTS[k]))act.push(k);else notes.push('Could not download the '+(k=='sin'?'Sinhala':'Tamil')+' font. That text is only in the .txt file, not hidden inside the PDF.')}
-   worker=await Tesseract.createWorker(lang)}
+   worker=await makeWorker(lang,lvl,notes)}
   for(let s=0;s<jobs.length&&!stop;){
    part++;let pdf=null,txt='',cnt=0,taken=0,bytes=0;const sd=done,rots=[],sfx=(multi||raw)?'_part'+part:'';
    for(const[p,pt]of jobs.slice(s,s+size)){
@@ -757,9 +829,13 @@ $('go').onclick=async()=>{
      if(!pdf){pdf=new jsPDF({unit:'pt',format:[w,h],orientation:or,compress:true});addFonts(pdf,act)}else pdf.addPage([w,h],or);
      pdf.addImage(o.toDataURL('image/jpeg',QS[O.q][2]),'JPEG',0,0,w,h);rots.push(0)}
     if(ocr){
-     let oc;if(rawInfo)oc=await base(p,2200,false);
+     let oc;
+     if(rawInfo){oc=await base(p,lvl>=2?2000:2200,false);if(lvl>=2)ocrPrepInPlace(oc)}
+     else if(lvl>=2)oc=ocrPrep(o);
      else{oc=o;if(o.width>2200){oc=document.createElement('canvas');oc.width=2200;oc.height=Math.round(o.height*2200/o.width);oc.getContext('2d').drawImage(o,0,0,oc.width,oc.height)}}
      const{data}=await worker.recognize(oc),sc=595/oc.width,pos=done+1,ow=oc.width,oh=oc.height;if(oc!==o)oc.width=0;
+     if(vocOn)applyVoc(data,pos,fixLog);
+     collectFlags(data,pos,flags);
      txt+=data.text+'\n\n----- page '+pos+' -----\n\n';
      nums.push({pos,n:pageNum(data.words||[],oh)});texts.push({pos,text:data.text});
      if(bmOn){const hd=heading(data,oh);if(hd&&(!heads.length||heads[heads.length-1].title!==hd))heads.push({pos,title:hd});
@@ -792,10 +868,12 @@ $('go').onclick=async()=>{
     save(new Blob([await doc.save({useObjectStreams:false})],{type:'application/pdf'}),base_+(wantParts?'_FULL':'')+'.pdf')}}
   if(skipped.size)notes.push('SKIPPED PHOTOS (they could not be opened, so they are not in the PDF):\n'+[...skipped].join('\n'));
   let msg=(stop?'Stopped. ':'Done! ')+done+' page(s) saved. Check your Downloads folder.'+(skipped.size?' '+skipped.size+' photo(s) skipped, see below.':'');
-  if(ocr&&texts.length){try{await saveBook({name:base_,date:Date.now(),pages:texts,chapters:ents.map(e=>({title:e.title,pos:e.pos}))});msg+=' The book is ready in the Reader.'}catch(e){}}
+  if(ocr&&texts.length){try{await saveBook({name:base_,date:Date.now(),pages:texts,flags,chapters:ents.map(e=>({title:e.title,pos:e.pos}))});msg+=' The book is ready in the Reader.'}catch(e){}}
   if(ocr&&nums.length){const r=check(nums),read=nums.length-r.un;
    let t='PAGE NUMBER CHECK\nRead a number on '+read+' of '+nums.length+' pages.\n\n'+(r.out.length?r.out.join('\n'):'No missing, repeated or out-of-order numbers found.');
    if(bmOn)t+='\n\nCHAPTER BOOKMARKS\n'+(ents.length?'Found '+ents.length+' from '+ents[0].src+':\n'+ents.slice(0,60).map(e=>'• '+e.title+'  → page '+e.pos).join('\n'):'No chapter titles found.');
+   t+='\n\nREADING CHECK\n'+flags.length+' word(s) were read with low confidence. You can check and correct them in the Reader, under Possible mistakes.';
+   if(fixLog.length)t+='\n\nSCIENTIFIC WORDS FIXED AUTOMATICALLY ('+fixLog.length+') - please check:\n'+fixLog.slice(0,80).map(f=>'• page '+f.pos+': '+f.from+' → '+f.to).join('\n')+(fixLog.length>80?'\n… and '+(fixLog.length-80)+' more':'');
    if(notes.length)t+='\n\nNOTES\n'+notes.join('\n');
    $('rep').textContent=t;$('rep').style.display='block';
    msg+=r.out.length?' Page check found '+r.out.length+' thing(s), see below.':' Page numbers look complete.'}
