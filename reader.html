@@ -25,6 +25,9 @@ select,input[type=text],input[type=number]{font-size:16px;padding:9px;border-rad
 #vi{font-size:12px;opacity:.7;margin-top:4px}
 #dr{display:none;position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;padding:14px;font-family:system-ui,sans-serif}
 #hp{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:14px;font-family:system-ui,sans-serif}#hp li,#hp p{line-height:1.5;margin:6px 0}
+#gl{display:none;position:fixed;inset:0;background:var(--bg);z-index:11;overflow:auto;padding:14px;font-family:system-ui,sans-serif}
+#gl .it{padding:10px 6px;border-bottom:1px solid var(--bd);font-size:17px}#gl .ex{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0;font-size:15px}
+#gl .pc{display:inline-block;border:1px solid var(--bd);border-radius:8px;padding:3px 8px;margin:2px;font-size:14px}
 #dr .it{padding:12px 6px;border-bottom:1px solid var(--bd);font-size:17px}
 </style></head><body data-t="light">
 <div id="lib">
@@ -57,18 +60,24 @@ select,input[type=text],input[type=number]{font-size:16px;padding:9px;border-rad
 <button class="g" id="hb2">❓ Help</button>
 <h3>Save the text</h3>
 <div class="row"><button class="g" id="xt">⬇ Save as a text file</button><button class="g" id="xc">📋 Copy all the text</button></div>
+<button class="g" id="gb" style="width:100%;margin-top:6px">📚 Glossary of scientific names</button>
 <h3>Chapters</h3><div id="chs"></div>
 <h3>Possible mistakes (<span id="fn">0</span>)</h3>
 <div style="font-size:13px;opacity:.7;margin-bottom:6px">Words the reader was not sure about. Tap one to correct it.</div>
 <div id="fl"></div>
 </div>
 </div>
+<div id="gl"><button class="g" id="gx">✕ Close</button> <b>Glossary of scientific names</b>
+<div class="row"><button id="gt1">All names</button><button class="g" id="gt2">Spelling to check</button><button class="g" id="gsv">⬇ Save list</button></div>
+<input id="gq" type="text" placeholder="Search a name" style="width:100%;margin:6px 0">
+<div id="gsum" style="font-size:13px;opacity:.75;margin-bottom:6px"></div><div id="gls"></div></div>
 <div id="hp"><button id="hpx">✕ Close help</button>
 <h2>Reader help</h2>
 <ul>
 <li><b>Get a book in:</b> scan with OCR on in the Scanner, and it appears here. Or tap <b>Import .txt files</b> and choose the .txt files from an earlier run (all parts together).</li>
 <li><b>Read:</b> tap <b>Read</b>. <b>A−</b> and <b>A+</b> change the text size. <b>🌓</b> changes the colour: paper, sepia, dark.</li>
 <li><b>☰</b> also has <b>Save as a text file</b> and <b>Copy all the text</b> (useful for studying the book with an AI), and <b>Possible mistakes</b>: words the reader was unsure about. Tap one to correct it. Corrections are kept.</li>
+<li><b>📚 Glossary of scientific names</b> (in ☰) lists every dinosaur, group, period and anatomy word in the book, with its pages. Tap a name to see its pages or to <b>rename it everywhere</b>. <b>Spelling to check</b> shows rare words that look like a misspelling, with a one-tap fix.</li>
 <li><b>☰</b> opens chapters, go to page, and find a word.</li>
 <li><b>▶ Listen</b> reads aloud from the paragraph you tapped. Tap another paragraph to jump there. Set the speed and a sleep timer next to the button.</li>
 <li><b>Voices:</b> the line at the bottom shows if English, Sinhala or Tamil voices are installed (✓ or ✗). Install missing voices in the phone's text-to-speech settings.</li>
@@ -106,6 +115,42 @@ $('imp').onchange=async e=>{
  for(const p of pages){const l=p.text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3).find(x=>KW.test(x)&&x.length<80);if(l)chapters.push({title:l,pos:p.pos})}
  const name=fs[0].name.replace(/\.txt$/i,'').replace(/_part\d+$/i,'');
  await tx('readwrite',s=>s.put({name,date:Date.now(),pages,chapters}));lib()};
+const SCI=('Tyrannosaurus Triceratops Velociraptor Allosaurus Stegosaurus Brachiosaurus Diplodocus Apatosaurus Brontosaurus Iguanodon Hadrosaurus Parasaurolophus Ankylosaurus Compsognathus Archaeopteryx Deinonychus Coelophysis Herrerasaurus Eoraptor Plateosaurus Massospondylus Megalosaurus Spinosaurus Carnotaurus Giganotosaurus Baryonyx Albertosaurus Gorgosaurus Daspletosaurus Utahraptor Oviraptor Protoceratops Psittacosaurus Pachycephalosaurus Stegoceras Maiasaura Edmontosaurus Corythosaurus Lambeosaurus Hypsilophodon Camarasaurus Barosaurus Seismosaurus Argentinosaurus Titanosaurus Saltasaurus Mamenchisaurus Shunosaurus Cetiosaurus Scelidosaurus Ceratosaurus Dilophosaurus Syntarsus Segisaurus Procompsognathus Staurikosaurus Saurornithoides Troodon Struthiomimus Ornithomimus Gallimimus Therizinosaurus Segnosaurus Microraptor Sinosauropteryx Caudipteryx Confuciusornis Protarchaeopteryx Mononykus Alvarezsaurus Majungasaurus Abelisaurus Torvosaurus Acrocanthosaurus Tenontosaurus Dryosaurus Camptosaurus Ouranosaurus Muttaburrasaurus Polacanthus Hylaeosaurus Nodosaurus Edmontonia Euoplocephalus Sauropelta Kentrosaurus Huayangosaurus Tuojiangosaurus Lesothosaurus Heterodontosaurus Fabrosaurus Pisanosaurus Anchisaurus Riojasaurus Melanorosaurus Vulcanodon Barapasaurus Omeisaurus Dicraeosaurus Amargasaurus Nigersaurus Rebbachisaurus Chasmosaurus Styracosaurus Centrosaurus Pentaceratops Torosaurus Monoclonius Leptoceratops Montanoceratops Bagaceratops Anchiceratops Arrhinoceratops Einiosaurus Pachyrhinosaurus Kosmoceratops Utahceratops Tarbosaurus Alioramus Appalachiosaurus Dryptosaurus Eotyrannus Guanlong Yutyrannus Carcharodontosaurus Mapusaurus Neovenator Sinraptor Yangchuanosaurus Monolophosaurus Cryolophosaurus Dromaeosaurus Saurornitholestes Bambiraptor Sinornithosaurus Unenlagia Rahonavis Citipati Avimimus Elmisaurus Chirostenotes Sinornithoides Byronosaurus Deinocheirus Pelecanimimus Beipiaosaurus Nanshiungosaurus Erlikosaurus Alxasaurus Shuvuuia Hesperosaurus Dacentrurus Wuerhosaurus Scutellosaurus Emausaurus Gasparinisaura Thescelosaurus Orodromeus Zephyrosaurus Parksosaurus Kritosaurus Gryposaurus Brachylophosaurus Saurolophus Prosaurolophus Hypacrosaurus Tsintaosaurus Charonosaurus Shantungosaurus Anatotitan Bactrosaurus Telmatosaurus '+
+'Dinosauria Saurischia Ornithischia Theropoda Sauropodomorpha Sauropoda Prosauropoda Ceratopsia Ceratopsidae Ornithopoda Thyreophora Stegosauria Ankylosauria Ankylosauridae Nodosauridae Pachycephalosauria Marginocephalia Cerapoda Genasauria Hadrosauridae Hadrosauroidea Iguanodontia Lambeosaurinae Hadrosaurinae Tyrannosauridae Tyrannosauroidea Dromaeosauridae Troodontidae Oviraptorosauria Therizinosauria Ornithomimosauria Coelurosauria Carnosauria Ceratosauria Abelisauridae Spinosauridae Allosauroidea Carcharodontosauridae Tetanurae Maniraptora Maniraptoriformes Paraves Avialae Archosauria Archosauromorpha Pseudosuchia Crurotarsi Ornithodira Dinosauromorpha Pterosauria Pterodactyloidea Rhamphorhynchoidea Ichthyosauria Plesiosauria Pliosauroidea Mosasauridae Squamata Crocodylia Crocodyliformes Synapsida Therapsida Cynodontia Dicynodontia Mammalia Lepidosauria Diapsida Reptilia Amniota Sauropsida Titanosauria Macronaria Diplodocoidea Neosauropoda Eusauropoda Titanosauriformes Brachiosauridae Diplodocidae Camarasauridae '+
+'Triassic Jurassic Cretaceous Paleozoic Mesozoic Cenozoic Permian Carboniferous Devonian Silurian Ordovician Cambrian Paleogene Neogene Quaternary Pleistocene Holocene Paleocene Eocene Oligocene Miocene Pliocene Precambrian Proterozoic Archean Phanerozoic Maastrichtian Campanian Santonian Coniacian Turonian Cenomanian Albian Aptian Barremian Hauterivian Valanginian Berriasian Tithonian Kimmeridgian Oxfordian Callovian Bathonian Bajocian Aalenian Toarcian Pliensbachian Sinemurian Hettangian Rhaetian Norian Carnian Ladinian Anisian Olenekian Induan Lopingian Guadalupian Cisuralian Pennsylvanian Mississippian '+
+'Morrison Chinle Kayenta Navajo Wealden Solnhofen Yixian Jehol Djadochta Nemegt Cloverly Kirtland Fruitland Laramidia Gondwana Laurasia Pangaea Pangea Tendaguru Ischigualasto Lufeng Zigong Liaoning Mongolia Patagonia Stormberg Purbeck Tethys Panthalassa Appalachia '+
+'ilium ischium vertebra vertebrae centrum zygapophysis zygapophyses acetabulum antorbital fenestra fenestrae premaxilla premaxillae maxilla maxillae dentary surangular quadrate squamosal parietal lacrimal postorbital prefrontal supratemporal infratemporal laterotemporal foramen occipital condyle basisphenoid sclerotic palatine pterygoid ectopterygoid mandible gastralia chevron chevrons osteoderm osteoderms metatarsal metatarsals metacarpal metacarpals phalanx phalanges astragalus calcaneum hypocleidium pneumatic pneumaticity pleurocoel pleurocoels opisthocoelous procoelous amphicoelous hyposphene hypantrum diapophysis parapophysis prezygapophysis postzygapophysis epipophysis neurocentral symphysis parasagittal endocast coracoid scapulocoracoid furcula clavicle clavicles sternal sternum '+
+'endothermy ectothermy endothermic ectothermic homeothermy ornithopod ornithopods bipedal quadrupedal gastroliths coprolites ichnology ichnofossil ichnofossils taphonomy biostratigraphy cladistics cladistic cladogram cladograms synapomorphy synapomorphies plesiomorphy apomorphy symplesiomorphy homoplasy monophyletic paraphyletic polyphyletic taxonomy taxonomic morphology morphological ontogeny ontogenetic phylogeny phylogenetic paleoecology paleobiology paleontology paleontologist paleontologists paleobotany biogeography extinction extinctions stratigraphy stratigraphic lithology sedimentary fossiliferous paleoenvironment holotype paratype syntype lectotype neotype nomenclature synonymy herbivorous carnivorous insectivorous piscivorous omnivorous theropods sauropods ceratopsians hadrosaurs ankylosaurs stegosaurs pterosaurs ichthyosaurs plesiosaurs mosasaurs dinosaurs dromaeosaurs tyrannosaurs '+
+'Mantell Buckland Ostrom Bakker Sereno Colbert Osborn Gauthier Padian Chiappe Norell Weishampel Galton Bonaparte Novas Upchurch Brusatte Seeley Huene Hitchcock Leidy Sternberg Horner Currie Barnum Granger Spencer').split(/\s+/).filter(Boolean);
+
+/* ---- glossary ---- */
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=[];for(let j=0;j<=b.length;j++)prev[j]=j;
+ for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));cur[j]=v;if(v<mn)mn=v}if(mn>max)return max+1;prev=cur}return prev[b.length]}
+const VOCC=new Map(SCI.map(w=>[w.toLowerCase(),w])),VOCL=new Set(VOCC.keys());
+const SFX=/(saurus|saura|raptor|ceratops|mimus|nychus|gnathus|dromeus|pteryx|venator|suchus|dactylus|rhynchus|idae|inae|oidea|formes|morpha|poda|sauria|dontia|odon)$/;
+const STOP=new Set('and the was were that this with from which are has had have for not but also than then its their these those lived found known named called can may might into over under between during after before about such when while where what who whom whose been being does did done will would could should each some many most more other only both either neither very much well even still just like unlike among within without through'.split(' '));
+function glossary(b){
+ const tok=new Map(),bin=new Map(),add=(M,k,pos)=>{let e=M.get(k);if(!e){e={t:k,n:0,pages:[]};M.set(k,e)}e.n++;if(e.pages[e.pages.length-1]!==pos)e.pages.push(pos)};
+ for(const pg of b.pages){
+  const txt=pg.text.replace(/-\n(?=[a-z])/g,'');
+  for(const t of(txt.match(/[A-Za-z]{4,}/g)||[]))add(tok,t,pg.pos);
+  for(const m of txt.matchAll(/\b([A-Z][a-z]{5,})[ \t\n]+([a-z]{3,})\b/g)){
+   const g=m[1];if((VOCL.has(g.toLowerCase())||SFX.test(g.toLowerCase()))&&!STOP.has(m[2]))add(bin,g+' '+m[2],pg.pos)}}
+ const entries=[],sus=[],voc=[...VOCL].filter(k=>k.length>=7);
+ for(const e of tok.values()){const l=e.t.toLowerCase();
+  if(VOCL.has(l)){entries.push(e);continue}
+  if(e.t.length<7)continue;
+  if(VOCL.has(l+'s')||VOCL.has(l+'es')||(l.endsWith('s')&&VOCL.has(l.slice(0,-1)))||(l.endsWith('es')&&VOCL.has(l.slice(0,-2)))){entries.push(e);continue}
+  {const maxd=l.length>=11?2:1,C=[];let bd=9;
+   for(const k of voc){if(Math.abs(k.length-l.length)>maxd)continue;const d=lev(l,k,maxd);if(d>maxd)continue;if(d<bd){bd=d;C.length=0}if(d===bd)C.push(k)}
+   let pick=C;if(pick.length>1){const up=/^[A-Z]/.test(e.t);pick=C.filter(k=>/^[A-Z]/.test(VOCC.get(k))===up)}
+   if(pick.length===1){entries.push(e);sus.push({from:e,to:VOCC.get(pick[0])});continue}}
+  if(/^[A-Z]/.test(e.t)&&SFX.test(l))entries.push(e)}
+ for(const e of bin.values())if(e.n>=2)entries.push(e);
+ entries.sort((a,c)=>a.t.localeCompare(c.t,undefined,{sensitivity:'base'}));
+ const susSet=new Set(sus.map(s=>s.from.t));
+ return{entries,sus,susSet}}
+/* ---- end glossary ---- */
 /* checking and saving the text */
 const escRe=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function renderFlags(){const F=book.flags||[];$('fn').textContent=F.length;
@@ -125,6 +170,40 @@ function bookText(){let out=book.name+'\n';const ch=new Map();
  (book.chapters||[]).forEach(c=>{if(!ch.has(c.pos))ch.set(c.pos,[]);ch.get(c.pos).push(c.title)});
  for(const pg of book.pages){const t=clean(pg.text);if(!t.length)continue;(ch.get(pg.pos)||[]).forEach(x=>{out+='\n## '+x+'\n'});out+='\n[page '+pg.pos+']\n'+t.join('\n\n')+'\n'}
  return out}
+let GL=null,glTab=1,glOpen=-1;
+function remember(w){try{if(!/^[A-Za-z]+$/.test(w))return;const c=localStorage.vocx||'';if(!c.split(/[\s,;]+/).includes(w))localStorage.vocx=(c?c+'\n':'')+w}catch(e){}}
+function glRender(){
+ const q=($('gq').value||'').trim().toLowerCase(),list=glTab==1?GL.entries:GL.sus.map(s=>s.from);
+ const L=list.filter(e=>!q||e.t.toLowerCase().includes(q));
+ $('gsum').textContent=glTab==1?GL.entries.length+' names found. Names marked ⚠ may be spelled wrongly.':GL.sus.length+' rare words that look like a misspelling of a known name.';
+ $('gt1').className=glTab==1?'':'g';$('gt2').className=glTab==2?'':'g';
+ $('gls').innerHTML=L.length?L.slice(0,600).map((e,i)=>{
+  const sg=GL.sus.find(s=>s.from===e),open=glOpen===e.t;
+  return `<div class="it" data-g="${esc(e.t)}"><b>${esc(e.t)}</b> ${GL.susSet.has(e.t)?'⚠ ':''}<small style="opacity:.7">× ${e.n} · page${e.pages.length>1?'s':''} ${e.pages.slice(0,6).join(', ')}${e.pages.length>6?' …':''}</small>`+
+  (open?`<div class="ex">${e.pages.slice(0,60).map(p=>`<span class="pc" data-pg="${p}">p.${p}</span>`).join('')}<div class="row" style="margin-top:6px">${sg?`<button data-use="${esc(sg.to)}">Change to ${esc(sg.to)} everywhere</button>`:''}<button class="g" data-rn="1">✏ Rename everywhere</button></div></div>`:'')+'</div>'}).join(''):'<p style="opacity:.7">Nothing here.</p>'}
+async function renameAll(from,to){
+ const re=new RegExp('(?<![A-Za-z])'+from.split(/\s+/).map(escRe).join('\\s+')+'(?![A-Za-z])','g');let n=0;
+ for(const pg of book.pages)n+=(pg.text.match(re)||[]).length;
+ if(!n){alert('Nothing to change.');return}
+ if(!confirm('Change '+n+' place(s) in the whole book from "'+from+'" to "'+to+'"?'))return;
+ for(const pg of book.pages)pg.text=pg.text.replace(re,to);
+ book.flags=(book.flags||[]).filter(f=>f.w!==from);
+ try{await tx('readwrite',s=>s.put(book))}catch(e){}
+ remember(to);const y=window.scrollY;open(book);window.scrollTo(0,y);
+ GL=glossary(book);glOpen=-1;glRender()}
+$('gb').onclick=()=>{$('dr').style.display='none';$('gl').style.display='block';$('gsum').textContent='Building the glossary…';$('gls').innerHTML='';
+ setTimeout(()=>{GL=glossary(book);glTab=1;glOpen=-1;$('gq').value='';glRender()},50)};
+$('gx').onclick=()=>{$('gl').style.display='none'};
+$('gt1').onclick=()=>{glTab=1;glRender()};$('gt2').onclick=()=>{glTab=2;glRender()};
+$('gq').oninput=()=>glRender();
+$('gls').onclick=async e=>{
+ const pc=e.target.closest('[data-pg]');if(pc){const el=document.getElementById('pg'+pc.dataset.pg);if(el){$('gl').style.display='none';el.scrollIntoView({block:'start'})}return}
+ const row=e.target.closest('[data-g]');if(!row)return;const term=row.dataset.g;
+ if(e.target.closest('[data-use]')){await renameAll(term,e.target.closest('[data-use]').dataset.use);return}
+ if(e.target.closest('[data-rn]')){const to=prompt('Correct spelling for "'+term+'" (it will change everywhere in the book):',term);if(to&&to!==term)await renameAll(term,to.trim());return}
+ glOpen=glOpen===term?-1:term;glRender()};
+$('gsv').onclick=()=>{if(!GL)return;const t=book.name+' - glossary of scientific names\n\n'+GL.entries.map(e=>e.t+(GL.susSet.has(e.t)?'  (check spelling)':'')+'  x'+e.n+'  pages: '+e.pages.join(', ')).join('\n')+'\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=book.name+'_glossary.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)};
 $('xt').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bookText()],{type:'text/plain'}));a.download=book.name+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)};
 $('xc').onclick=async()=>{try{await navigator.clipboard.writeText(bookText());alert('All the text was copied.')}catch(e){alert('Could not copy: '+e.message)}};
 /* reader */
