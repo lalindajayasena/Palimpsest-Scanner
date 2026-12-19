@@ -71,6 +71,7 @@ details{background:var(--card);border:1px solid var(--bd);border-radius:10px;pad
 <button id="sv2" style="width:100%;font-size:18px">💾 Save PDF</button>
 <button class="g" id="stp" style="width:100%;display:none">Stop reading text and finish the file</button>
 <div id="sst" style="margin:6px 0;font-weight:600"></div>
+<div id="sdl" style="margin:8px 0"></div>
 <div id="strip"></div>
 <div id="hp"><button id="hx">✕ Close help</button>
 <h2>PDF Editor help</h2>
@@ -79,7 +80,7 @@ details{background:var(--card);border:1px solid var(--bd);border-radius:10px;pad
 <li>Tap <b>+ Add PDF</b> and choose a PDF. You can add more PDFs. Their pages are joined in one list.</li>
 <li>The pages appear as small pictures at the bottom. Tap one to see it big.</li>
 <li>Fix the order with <b>◀ Earlier</b> and <b>Later ▶</b>, or type a place number and tap <b>Go</b>.</li>
-<li>Tap <b>💾 Save PDF</b>. The new PDF goes to Downloads.</li></ol></details>
+<li>Tap <b>💾 Save PDF</b>, wait for it to finish, then tap the big brown <b>TAP HERE to save</b> button. The new PDF goes to Downloads.</li></ol></details>
 <details><summary>Move, turn and delete pages</summary><ul>
 <li><b>⟳ Turn</b> turns the page a quarter turn. Do this before you write on the page.</li>
 <li><b>✕ Delete page</b> removes the page. <b>↩ Undo</b> brings it back.</li>
@@ -268,10 +269,30 @@ async function addOcr(pg,p,R,box,Wd,Hd,worker,F,skipEx){
 /* ---- saving ---- */
 function mapPt(R,u,v,b){let us,vs;if(R==0){us=u;vs=v}else if(R==90){us=v;vs=1-u}else if(R==180){us=1-u;vs=1-v}else{us=1-v;vs=u}
  return[b.x+us*b.width,b.y+(1-vs)*b.height]}
-function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},180000)}
+let lastUrl=null;
+function safeName(n){n=String(n||'').replace(/[\\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();return n||'edited'}
+function save(blob,name){
+ if(lastUrl){try{URL.revokeObjectURL(lastUrl)}catch(e){}}
+ const url=URL.createObjectURL(blob);lastUrl=url;
+ const box=$('sdl');box.innerHTML='';
+ const mb=(blob.size/1048576).toFixed(1)+' MB';
+ const a=document.createElement('a');a.href=url;a.download=name;
+ a.textContent='\u2B07 TAP HERE to save '+name+' ('+mb+')';
+ a.style.cssText='display:block;padding:16px;margin:6px 0;text-align:center;font-size:18px;font-weight:700;background:#7a4b1e;color:#fff;border-radius:12px;text-decoration:none';
+ box.appendChild(a);
+ if(navigator.canShare&&navigator.share){
+  try{
+   const f=new File([blob],name,{type:'application/pdf'});
+   if(navigator.canShare({files:[f]})){
+    const b=document.createElement('button');b.className='g';b.style.cssText='width:100%;font-size:16px;margin:4px 0';
+    b.textContent='\uD83D\uDCE4 Or share / send it to another app';
+    b.onclick=async()=>{try{await navigator.share({files:[f],title:name})}catch(e){}};
+    box.appendChild(b)}
+  }catch(e){}}
+ a.scrollIntoView({block:'center'})}
 $('sv2').onclick=async()=>{
  if(!pages.length){$('sst').textContent='Add a PDF first.';return}
- $('sv2').disabled=true;const out=await PDFLib.PDFDocument.create(),docs=new Map(),copied=new Map(),imgs=new Map();
+ $('sdl').innerHTML='';$('sv2').disabled=true;const out=await PDFLib.PDFDocument.create(),docs=new Map(),copied=new Map(),imgs=new Map();
  let worker=null,wl=null,F=null,ocrOn=$('ocr').checked,stats={done:0,had:0,none:0},t0=Date.now();stopF=false;
  if(ocrOn)$('stp').style.display='block';
  try{
@@ -306,8 +327,8 @@ $('sv2').onclick=async()=>{
    await new Promise(r=>setTimeout(r,0))}
   $('sst').textContent='Writing the file…';
   const bytes=await out.save({useObjectStreams:false});
-  save(new Blob([bytes],{type:'application/pdf'}),($('nm').value||'edited')+'.pdf');dirty=false;
-  $('sst').textContent='Done! '+pages.length+' page(s) saved in Downloads ('+(bytes.length/1048576).toFixed(1)+' MB).'+($('ocr').checked?' Text was read on '+stats.done+' page(s)'+(stats.had?', '+stats.had+' already had text':'')+(stats.none?', '+stats.none+' had no readable text':'')+(stopF?' (stopped early)':'')+'.':'')
+  const mbs=(bytes.length/1048576).toFixed(1),blob=new Blob([bytes],{type:'application/pdf'});copied.clear();imgs.clear();docs.clear();save(blob,safeName($('nm').value)+'.pdf');dirty=false;
+  $('sst').textContent='Done! '+pages.length+' page(s) ready ('+mbs+' MB). Now tap the brown button below to save it.'+($('ocr').checked?' Text was read on '+stats.done+' page(s)'+(stats.had?', '+stats.had+' already had text':'')+(stats.none?', '+stats.none+' had no readable text':'')+(stopF?' (stopped early)':'')+'.':'')
  }catch(e){$('sst').textContent='Problem: '+e.message+' (a very big PDF may not fit in the phone memory)'}
  try{if(worker)await worker.terminate()}catch(e){}
  try{if(wl)wl.release()}catch(e){}
